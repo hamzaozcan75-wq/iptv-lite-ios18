@@ -1,0 +1,75 @@
+name: IPTVLiteModern
+
+# iOS 18+ (iPhone + iPad) hedefi.
+# Not: Bu depo, ana `iptv-lite` projesinden ayrıştırılmış tek hedefli bir sürümdür.
+# `IPTV Lite Modern` hedefi, iOS 12 sürümüyle AYNI Swift kaynaklarını (`IPTVLite/`)
+# kullanır; yalnızca deployment target, Info.plist, launch screen ve `MODERN`
+# derleme koşulu farklıdır. Ana projede bu hedef `IPTVLiteModern` olarak geçer.
+
+options:
+  bundleIdPrefix: com.hamzaozcan
+  createIntermediateGroups: true
+  deploymentTarget:
+    iOS: "18.0"
+  groupSortPosition: top
+  developmentLanguage: tr
+  projectFormat: xcode16_0
+  xcodeVersion: "16.2"
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "18.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    PRODUCT_BUNDLE_IDENTIFIER: com.hamzaozcan.iptvlite
+    MARKETING_VERSION: "1.1.5"
+    CURRENT_PROJECT_VERSION: "7"
+    INFOPLIST_FILE: IPTVLiteModern/Info.plist
+    GENERATE_INFOPLIST_FILE: NO
+    ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: ""
+    SUPPORTS_MACCATALYST: NO
+    SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+    SWIFT_OPTIMIZATION_LEVEL: "-O"
+    CLANG_ENABLE_MODULES: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+    LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks"
+    OTHER_LDFLAGS: "$(inherited) -ObjC"
+
+targets:
+  IPTVLiteModern:
+    type: application
+    platform: iOS
+    deploymentTarget: "18.0"
+    sources:
+      - path: IPTVLite
+        excludes:
+          - Info.plist
+      - path: IPTVLiteModern
+        excludes:
+          - Info.plist
+    settings:
+      base:
+        PRODUCT_NAME: IPTVLiteModern
+        PRODUCT_BUNDLE_IDENTIFIER: com.hamzaozcan.iptvlite
+        MARKETING_VERSION: "1.1.5"
+        CURRENT_PROJECT_VERSION: "7"
+        INFOPLIST_FILE: IPTVLiteModern/Info.plist
+        IPHONEOS_DEPLOYMENT_TARGET: "18.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "MODERN $(inherited)"
+
+schemes:
+  IPTVLiteModern:
+    build:
+      targets:
+        IPTVLiteModern: all
+    run:
+      config: Debug
+    profile:
+      config: Release
+    analyze:
+      config: Debug
+    archive:
+      config: Release

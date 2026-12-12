@@ -34,7 +34,7 @@ jobs:
       - name: Build for device
         run: |
           xcodebuild \
-            -workspace IPTV.xcworkspace \
+            -workspace IPTVLiteModern.xcworkspace \
             -scheme IPTVLiteModern \
             -configuration Release \
             -sdk iphoneos \

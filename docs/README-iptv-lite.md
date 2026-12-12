@@ -2,7 +2,7 @@
 
 iPad Air 1. nesil (A7, iOS 12.5.x) için hazırlanmış, yerel UIKit ve AVPlayer kullanan hafif bir IPTV oynatıcı.
 
-Uygulama, Windows için hazırlanan **İp Tv Oynatıcısı** projesindeki kullanıcı akışını ve YouTube sekmesini temel alır. Yayın hesapları uygulamaya gömülü değildir; kullanıcı kendi yetkili M3U veya Xtream hesabını ekler.
+Uygulama, Windows için hazırlanan **İp Tv Oynatıcısı** projesindeki kullanıcı akışını temel alır. Yayın hesapları uygulamaya gömülü değildir; kullanıcı kendi yetkili M3U veya Xtream hesabını ekler.
 
 - Yayıncı: **Hamza Özcan**
 - İletişim: **hamzaozcan75@hotmail.com**
@@ -16,9 +16,8 @@ Aynı depodan üç uygulama derlenir:
 
 - **IPTVLite** — 1. nesil iPad Air ve iOS 12 için sürüm. 60.000 öğelik liste sınırı ve Jetsam'a karşı bellek korumaları korunur.
 - **IPTVLiteModern** — iOS 18 ve üzeri iPhone/iPad sürümü. 60.000 öğelik liste sınırı yoktur; sunucunun döndürdüğü tüm kanallar yüklenir. iPhone'da kategori sütunu, "Kategoriler" düğmesiyle açılan bir çekmeceye dönüşür.
-- **YouTubeLite** — iPad için bağımsız, hafif YouTube oynatıcısı. iOS 12+ ve yalnızca iPad; VLC/FFmpeg gömülmez. Kendi paket kimliğini (`com.hamzaozcan.youtubelite`) kullanır, bu yüzden IPTV Lite ile aynı cihazda yan yana kurulabilir.
 
-IPTVLite ve IPTVLiteModern aynı paket kimliğini kullanır. Bu sayede aynı cihazda eski sürümün üzerine, hesaplar ve önbellek korunarak kurulabilir. iOS 12'li iPad modern sürümü çalıştıramaz; o cihazda eski IPA kullanılmaya devam eder. YouTubeLite'ın ayrıntıları: `YouTubeLite/README.md`.
+IPTVLite ve IPTVLiteModern aynı paket kimliğini kullanır. Bu sayede aynı cihazda eski sürümün üzerine, hesaplar ve önbellek korunarak kurulabilir. iOS 12'li iPad modern sürümü çalıştıramaz; o cihazda eski IPA kullanılmaya devam eder.
 
 Kurulum adımları: iOS 12 için `KURULUM.md`, iOS 18+ iPhone/iPad için `KURULUM-GUNCEL-IOS.md`. iOS 18+ yükseltme önerileri: `UPGRADE-RECOMMENDATION-IOS18.md`.
 
@@ -40,10 +39,8 @@ Kurulum adımları: iOS 12 için `KURULUM.md`, iOS 18+ iPhone/iPad için `KURULU
 - Canlı yayınlarda bağlantı koptuğunda artan bekleme süresiyle otomatik yeniden bağlanma.
 - Film ve bölümlerde sürüklenebilir arama çubuğu, ±10 saniye ileri/geri alma; dahili oynatıcıda da aynı kontroller.
 - Yayında gömülü ses ve altyazı parçalarını seçme (AVPlayer ve dahili oynatıcı).
-- YouTube'un arka planda çalmaya devam etmesi (PiP açık veya kapalıyken) ve çok ses parçalı videolarda **Ses** menüsünden parça seçimi.
 - Xtream dizilerinde sezon/bölüm listesi.
 - M3U listesi ve Xtream katalogları için yerel önbellek. Güncel sürümde liste açılışta önbellekten anında gösterilir; ağ isteği yalnızca **Güncelle** ile yapılır ve başarılı güncellemenin zamanı kategori başlığındaki **Son güncelleme** satırında görünür.
-- Uygulama içinde YouTube sekmesi (WKWebView), son sayfayı hatırlama, geri/ileri/ana sayfa/yenileme ve Safari'de açma. IPTV oynatması ile YouTube oynatması aynı anda çalışmaz; biri başlayınca diğeri durur.
 - Hesaplar ekranında gömülü "Hakkında", kullanım sözleşmesi ve bileşen bilgileri.
 
 ## Hızlı kurulum: GitHub Actions ile imzasız IPA
@@ -57,7 +54,6 @@ Bu proje macOS gerektirmeden GitHub Actions üzerinde derlenebilir. Windows'ta y
 5. İş bitince **Artifacts** bölümünden cihazınıza uygun dosyayı indirin:
    - iOS 12'li iPad Air için `IPTVLite-unsigned-ipa`
    - iOS 18+ iPhone/iPad için `IPTVLiteModern-unsigned-ipa`
-   - iPad için bağımsız YouTube oynatıcısı: `YouTubeLite-unsigned-ipa`
 6. ZIP'ten çıkan IPA dosyasını Sideloadly ile cihaza kurun.
 
 > Apple, ücretsiz Apple ID ile imzalanan uygulamaların süresini 7 gün ile sınırlar. Ücretli geliştirici hesabıyla süre 1 yıldır. Uygulama App Store'a yüklenmek zorunda değildir.
@@ -127,7 +123,7 @@ xcodebuild \
 ├─ Podfile                         # MobileVLCKit (VLC motoru) bağımlılığı
 ├─ IPTVLite/
 │  ├─ AppDelegate.swift            # Uygulama girişi, tema
-│  ├─ MainTabBarController.swift   # Hesaplar / Kitaplık / YouTube sekmeleri
+│  ├─ MainTabBarController.swift   # Hesaplar / Kitaplık sekmeleri
 │  ├─ Models.swift                 # Hesap, medya, kategori, favori, ilerleme modelleri
 │  ├─ Store.swift                  # JSON kalıcılık, favoriler, ilerleme, önbellek
 │  ├─ M3UParser.swift              # Akışlı M3U ayrıştırıcı
@@ -142,9 +138,6 @@ xcodebuild \
 │  ├─ PlayerPane.swift             # AVPlayer + satır içi arama çubuğu
 │  ├─ VLCPlayerViewController.swift# VLC motoru, tam ekran, arama, yeniden bağlanma
 │  ├─ TrackPickerViewController.swift
-│  ├─ YouTubeViewController.swift  # WKWebView YouTube sayfası
-│  ├─ YouTubeStreamService.swift   # YouTube ses/video akış çözümleyici
-│  ├─ YouTubeNativePlayerViewController.swift # Çok sesli yerel oynatıcı
 │  ├─ AboutViewController.swift    # Hakkında, sözleşme, bileşenler
 │  ├─ MediaCell.swift
 │  ├─ Theme.swift
@@ -152,9 +145,7 @@ xcodebuild \
 │  ├─ Info.plist
 │  ├─ LaunchScreen.storyboard
 │  └─ Assets.xcassets/AppIcon.appiconset
-├─ YouTubeLite/
 │  ├─ AppDelegate.swift            # Bağımsız uygulama girişi
-│  ├─ YouTubePlayerViewController.swift # WKWebView, ses menüsü, hata ekranı
 │  ├─ LaunchScreen.storyboard
 │  ├─ Info.plist                   # iOS 12 + yalnızca iPad
 │  ├─ Assets.xcassets/AppIcon.appiconset
@@ -162,10 +153,8 @@ xcodebuild \
 ├─ .github/workflows/build-ipa.yml  # İmzasız IPA derleme iş akışı
 └─ tools/
    ├─ make-icons.ps1               # IPTV Lite simgeleri
-   └─ make-youtubelite-icons.ps1   # YouTube Lite simgeleri
 ```
 
-YouTubeLite hedefi `IPTVLite/Theme.swift`, `YouTubeStreamService.swift` ve `YouTubeNativePlayerViewController.swift` dosyalarını ortak kullanır; ayrı kopya tutmaz.
 
 ## Oynatma motorları
 
@@ -179,33 +168,6 @@ Xtream canlı yayın adresleri önce `.m3u8` olarak denenir; sağlayıcı HLS su
 Xtream sağlayıcısının gönderdiği harici altyazı dosyaları bu API modelinde yer almaz. Yalnızca yayının içine gömülü ses/altyazı parçaları seçilebilir.
 
 HTTP yayınları için `NSAppTransportSecurity` izinleri açıktır. Bu, yalnızca kullanıcı tarafından eklenen yayın adreslerinin çalışabilmesi içindir.
-
-## YouTube sekmesi
-
-YouTube, uygulama içinde `https://m.youtube.com/` adresini `WKWebView` ile açar. Windows uygulamasındaki gibi kalıcı oturum kullanılır; son ziyaret edilen YouTube sayfası hatırlanır.
-
-Oynatma davranışı:
-
-- YouTube sesi uygulama arka plana geçtiğinde de devam eder; PiP penceresi açık olsun veya olmasın aynı şekilde çalışır.
-- Aynı anda tek oynatma etkindir. IPTV yayını başlatıldığında YouTube durur; YouTube'da oynatma başladığında açık IPTV yayını durur.
-- Sekme değiştirmek YouTube oynatmasını durdurmaz; yalnızca IPTV tarafındaki oynatma duraklatılır.
-- Oynatıcıdaki **Ses** düğmesi, videonun sunduğu ses parçalarını (örneğin Türkçe, İngilizce, Korece orijinal) listeler ve seçilen parçayı oynatma konumu korunarak uygular. iOS 13 ve sonrasında bu işlem YouTube'un kendi oynatıcısında yapılır. iOS 12'de YouTube'un tarayıcı oynatıcısı çoklu ses motorunu (MSE) desteklemediği için seçilen dil, konum korunarak uygulamanın yerel oynatıcısında açılır; Safari'ye geçmek gerekmez. Tek parçalı videolarda **Sesi aç / Sesi kapat** seçeneği gösterilir.
-
-iOS 12 WebKit, YouTube'un güncel tarayıcı gereksinimlerini karşılamayabilir. YouTube tarafından "tarayıcınız desteklenmiyor" mesajı gösterilirse:
-
-- Çok ses parçalı videolarda **Ses** düğmesi Safari'ye ihtiyaç duymadan çalışır; seçilen dil yerel oynatıcıda açılır.
-- **Safari** düğmesiyle sayfayı Safari'de açmayı deneyin.
-- YouTube uygulamasını ayrıca kurmayı deneyin.
-- Bu durum uygulama güncellemesiyle değil, YouTube'un iOS 12 tarayıcı desteğiyle ilgilidir.
-
-## YouTube Lite (bağımsız uygulama)
-
-`YouTubeLite/` klasörü, IPTV Lite'tan ayrı kurulabilen iPad-only bir YouTube oynatıcısıdır. IPTV Lite'ın YouTube sekmesiyle aynı web oynatıcı ve yerel çoklu ses çözümleyicisini kullanır; ancak VLC/FFmpeg içermez ve kendi paket kimliğine sahiptir.
-
-- Xcode'da **YouTubeLite** scheme'ini seçerek çalıştırın.
-- GitHub Actions **Build unsigned IPA** iş akışı `YouTubeLite-unsigned-ipa` artifact'ini üretir.
-- iOS 12'de çoklu ses için WebKit MSE tercihi `YOUTUBELITE_ENABLE_MSE` derleme koşuluyla açılır. Bu özel bir API'dir; App Store derlemesinde bu koşulu kaldırın.
-- Ayrıntılı kurulum, mimari ve test listesi: `YouTubeLite/README.md`.
 
 ## Gizlilik ve güvenlik
 
@@ -225,7 +187,6 @@ iOS 12 WebKit, YouTube'un güncel tarayıcı gereksinimlerini karşılamayabilir
 
 **Uygulama iOS 12'de açılmıyor:** İş akışını **16.2** ile çalıştırın. Sorun sürerse Xcode 15.4 kurabilen eski bir macOS ortamında derleyin; Xcode 16.4'ün iOS 12 açılış hatası bilinen bir sorundur.
 
-**YouTube açılmıyor:** Bağlantıyı ve YouTube'un iOS 12 desteğini kontrol edin. Safari'de açma düğmesini deneyin.
 
 ## Yasal not
 

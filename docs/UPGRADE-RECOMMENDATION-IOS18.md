@@ -15,7 +15,6 @@ IPTV Lite iki ayrı derleme halinde yayınlanmaktadır. Kaynak kodu aynı `IPTVL
 | Sürüm | `1.0.4 (5)` | `1.1.5 (7)` |
 | Liste sınırı | 60.000 | Yok (sunucudan gelen tam liste) |
 | Güncelleme davranışı | Önbellek freshness ile otomatik | Sadece manuel **Güncelle** |
-| YouTube ses motoru | Yerel oynatma + iOS 12 fallback | YouTube oynatıcı API / native fallback |
 | IPA | `D:\Iptv\dist\IPTVLite-unsigned.ipa` | `D:\Iptv\dist\IPTVLiteModern-unsigned.ipa` |
 | Boyut | 33.507.322 bayt | 17.433.161 bayt |
 | SHA-256 | `ef148bb82a03ff65661315cbd2ce56589effd9411d2ddf6d4c4d0a2091d944dd` | `c9805ababd36716ee783e90fbdc0be6ad46df28ff0e2637c446278473a71b131` |
@@ -48,9 +47,6 @@ Yükseltme sonrası şu kontroller önerilir:
 - [ ] Hesap ekleme / açma ve canlı TV, film, dizi listeleri görüntülenme.
 - [ ] Favori ekleme / favori listeleri.
 - [ ] "Devam Et" listesi ve film/dizi ilerleme kaydı.
-- [ ] YouTube sekmesi: ses parçacığı değişimi (`APaVrMMzoN8` gibi çok sesli videolar).
-- [ ] YouTube arka plan ses devamı (PiP açık/kapalı).
-- [ ] IPTV ile YouTube aynı anda oynatılmama.
 - [ ] Arama çubuğu ve kategori gezinmesi.
 - [ ] VLC fallback (MKV/AVI/TS).
 - [ ] Manuel **Güncelle** butonu ve "Son güncelleme" gösterimi.
@@ -102,21 +98,17 @@ Yükseltme sonrası şu kontroller önerilir:
 
 ### 7.1 Talep
 
-iOS 18+ (`IPTVLiteModern`) YouTube sekmesi açık iken **telefon ile / kulaklık (intercom) iletişim** kullanılıyor
-(telefon görüşmesi, hands-free konuşma) durumunda YouTube oynatması **oynamaya devam ediyor** ve uygulamanın
 aktif oynatma kaynağı olarak kalıyor. İstenen davranış: oynatma otomatik olarak durdurulmalı.
 
 ### 7.2 Önerilen Çözüm
 
 > **Durum (uygulandı):** `PlayerPane`, `VLCPlayerViewController`,
-> `YouTubeViewController` ve `YouTubeNativePlayerViewController` içine
 > `interruptionNotification` ve `routeChangeNotification` gözlemcileri eklendi.
 > Görüşme bitiminde uygulama kendiliğinden oynatmaya dönmez.
 
 `AVAudioSession.interruptionNotification` bildiriminde:
 
 - `InterruptionType.began` → **aktif oynatma kaynağı otomatik durdurulur**
-  - Web (YouTube sekmesi): `YouTubeViewController.pausePlayback()`
   - Mevcut `observeAudioSession()` yalnızca `.ended` + `didBecomeActive` + `didEnterBackground`
     dinliyor; `.began` handler'ı eklenmeli.
 - `InterruptionType.ended` → ses oturumu yeniden etkinleştirilir
@@ -124,28 +116,22 @@ aktif oynatma kaynağı olarak kalıyor. İstenen davranış: oynatma otomatik o
 
 ### 7.3 Uygulama Planı
 
-1. **`YouTubeViewController.swift`** — `observeAudioSession()` içine `.began` handler'ı:
    - `wasPlayingBeforeInterruption` bayrağı ile oynatılıp oynatılmadığını işaretle.
    - `pausePlayback()` çağır (WebView `__iptvUserPaused` + `pauseAllMediaPlayback`).
-2. **`YouTubeNativePlayerViewController.swift`** — `observeNotifications()` içine:
    - `.began` → native iki-player (`videoPlayer`/`audioPlayer`) durdur.
    - `.ended` → `activateAudioSession()` + isteğe bağlı devam.
 3. **`PlayerPane.swift`** — aktif IPTV oynatma kaynağı varsa aynı interruption mantığı;
-   tek aktif kaynak kuralı (`.pausePlayback` / `.iptvPlaybackStarted`) köprüsü korunur.
+   tek aktif kaynak kuralı (`.pausePlayback`) korunur.
 4. **CI / paketleme:** GitHub Actions (`build-ipa.yml`) modern scheme ile yeniden IPA üret.
-5. **Cihaz testi:** telefon / intercom başlat → YouTube otomatik durur; bitir → ses oturumu kurulur.
 
 ### 7.4 Kabul Kriterleri
 
-- Telefon görüşmesi / intercom sırasında YouTube sekmesinde oynatma durur.
 - İkinci oynatma kaynağı (IPTV) aktifse tek aktif kaynak kuralı bozulmaz.
-- Konuşma bitiminde uygulama otomatik oynatıma geçmez; kullanıcı YouTube'da oynat'a basarsa devam eder.
 
 ## 8. iOS 18+ Tam Ekran Desteği
 
 ### 8.1 Talep
 
-**18+ (`IPTVLiteModern`) iOS'ta tam ekran (YouTube / IPTV) yapılamıyor.**
 
 ### 8.2 Durum / Öneri
 
@@ -153,27 +139,20 @@ aktif oynatma kaynağı olarak kalıyor. İstenen davranış: oynatma otomatik o
   `FullscreenPlayerViewController` ile AVPlayerViewController'ı sunar; kapatınca
   oynatıcı inline yerleşime geri taşınır. Çakışan constraint'ler ve eksik
   `addSubview` düzeltildi.
-- **YouTube:** WKWebView inline player; tam ekran → native full-screen player
-  (`YouTubeNativePlayerViewController`, `.fullScreen` modal + `AVPictureInPictureController`) planı.
 
 ### 8.3 Plan
 
 1. **IPTV:** `PlayerPane` içinde AVPlayerViewController'ı full screen modunda sun (present full screen akışı) ekle.
-2. **YouTube:** Tam ekran isteği → native full-screen player'a yönlendirme (`openNativePlayer` altyapısı mevcut).
-3. **YouTubeNativePlayerViewController:** Full-screen sırasında ses parçacığı + PiP yönetimi (mevcut).
 4. CI / paketleme: GitHub Actions modern scheme → yeni IPA.
 5. Test: iOS 18+ cihazda tam ekran → ses + PiP + oynatma akışı doğrulama.
 
 ### 8.4 Kabul Kriterleri
 
 - **IPTV tam ekran aktif** olmalı (`PlayerPane` → AVPlayer full screen).
-- YouTube tam ekran → native full-screen player açılmalı; ses parçacığı + PiP çalışmalı.
 
-## 9. iOS 18+ YouTube Ses Parçacığı Seçimi
 
 ### 9.1 Talep
 
-**YouTube sekmesi: ses parçacığı değişimi** (`APaVrMMzoN8` gibi çok sesli videolar).
 **18+ iOS:** Güncel (Safari tabanlı) WebKit kullanılıyorsa ses parçacıkları seçilebilir mi?
 
 ### 9.2 Güncel Durum / Öneri

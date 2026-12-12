@@ -39,6 +39,10 @@ final class VLCPlayerViewController: UIViewController, VLCMediaPlayerDelegate, U
     private var pauseObserver: NSObjectProtocol?
     private var interruptionObserver: NSObjectProtocol?
     private var routeChangeObserver: NSObjectProtocol?
+    private var backgroundObserver: NSObjectProtocol?
+    private var foregroundObserver: NSObjectProtocol?
+    private var wasPlayingBeforeBackground = false
+    private var isAudioInterrupted = false
     private var controlsVisible = true
 
     var onClose: (() -> Void)?
@@ -67,6 +71,8 @@ final class VLCPlayerViewController: UIViewController, VLCMediaPlayerDelegate, U
         if let observer = routeChangeObserver {
             NotificationCenter.default.removeObserver(observer)
         }
+        if let observer = backgroundObserver { NotificationCenter.default.removeObserver(observer) }
+        if let observer = foregroundObserver { NotificationCenter.default.removeObserver(observer) }
         player.stop()
     }
 
@@ -95,12 +101,14 @@ final class VLCPlayerViewController: UIViewController, VLCMediaPlayerDelegate, U
                       let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
                 switch type {
                 case .began:
+                    self.isAudioInterrupted = true
                     if self.player.isPlaying {
                         self.player.pause()
                         self.playButton.setTitle("▶", for: .normal)
                         self.showControls()
                     }
                 case .ended:
+                    self.isAudioInterrupted = false
                     self.activateAudioSession()
                 @unknown default:
                     break
@@ -120,6 +128,26 @@ final class VLCPlayerViewController: UIViewController, VLCMediaPlayerDelegate, U
                 self.player.pause()
                 self.playButton.setTitle("▶", for: .normal)
                 self.showControls()
+            }
+
+        backgroundObserver = NotificationCenter.default.addObserver(
+            forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
+                guard let self = self else { return }
+                self.wasPlayingBeforeBackground = self.player.isPlaying
+                if self.wasPlayingBeforeBackground {
+                    self.saveProgress(force: true)
+                    self.player.pause()
+                    self.playButton.setTitle("▶", for: .normal)
+                }
+            }
+        foregroundObserver = NotificationCenter.default.addObserver(
+            forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+                guard let self = self, self.wasPlayingBeforeBackground,
+                      !self.isClosing, !self.isAudioInterrupted else { return }
+                self.wasPlayingBeforeBackground = false
+                self.activateAudioSession()
+                self.player.play()
+                self.playButton.setTitle("❚❚", for: .normal)
             }
     }
 
@@ -606,10 +634,8 @@ final class VLCPlayerViewController: UIViewController, VLCMediaPlayerDelegate, U
             showControls()
         } else {
             if player.state == .ended {
-                NotificationCenter.default.post(name: .iptvPlaybackStarted, object: nil)
                 startPlayback()
             } else {
-                NotificationCenter.default.post(name: .iptvPlaybackStarted, object: nil)
                 player.play()
             }
             playButton.setTitle("❚❚", for: .normal)

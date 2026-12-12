@@ -46,6 +46,10 @@ final class PlayerPane: UIView {
     private var lastLiveTick = Date()
     private var vlcPresented = false
     private weak var host: UIViewController?
+    private var wasPlayingBeforeBackground = false
+    private var wasPausedByUser = false
+    private var backgroundObserver: NSObjectProtocol?
+    private var foregroundObserver: NSObjectProtocol?
 
     #if MODERN
     private enum PlaybackRoute {
@@ -77,6 +81,8 @@ final class PlayerPane: UIView {
         videoCheckWorkItem?.cancel()
         reconnectWorkItem?.cancel()
         NotificationCenter.default.removeObserver(self)
+        if let observer = backgroundObserver { NotificationCenter.default.removeObserver(observer) }
+        if let observer = foregroundObserver { NotificationCenter.default.removeObserver(observer) }
     }
 
     private func setup() {
@@ -214,6 +220,14 @@ final class PlayerPane: UIView {
                                                selector: #selector(appWillResignActive),
                                                name: UIApplication.willResignActiveNotification,
                                                object: nil)
+        backgroundObserver = NotificationCenter.default.addObserver(
+            forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
+                self?.appDidEnterBackground()
+            }
+        foregroundObserver = NotificationCenter.default.addObserver(
+            forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+                self?.appDidBecomeActive()
+            }
         NotificationCenter.default.addObserver(self,
                                                selector: #selector(pauseForExternalContent(_:)),
                                                name: .pausePlayback,
@@ -422,6 +436,7 @@ final class PlayerPane: UIView {
     // MARK: - Playback
 
     func play(item: MediaItem, resume: Double = 0) {
+        wasPausedByUser = false
         if currentItem?.key != item.key {
             saveProgress(force: true)
         }
@@ -432,11 +447,9 @@ final class PlayerPane: UIView {
         }
 
         // At most one stream may be audible. Pause the other IPTV panes
-        // (including the bundled VLC window) and stop YouTube before the new
-        // item replaces the current one. `self` is excluded so this pane is
+        // (including the bundled VLC window). `self` is excluded so this pane is
         // not paused by its own notification.
         NotificationCenter.default.post(name: .pausePlayback, object: self)
-        NotificationCenter.default.post(name: .iptvPlaybackStarted, object: nil)
 
         statusObservation?.invalidate()
         videoCheckWorkItem?.cancel()
@@ -708,6 +721,7 @@ final class PlayerPane: UIView {
         guard currentItem != nil else { return }
         saveProgress(force: true)
         player.pause()
+        wasPausedByUser = true
         updatePlayPauseButton()
         statusLabel.text = "Oynatma duraklatıldı"
     }
@@ -827,6 +841,27 @@ final class PlayerPane: UIView {
         saveProgress(force: true)
     }
 
+    private func appDidEnterBackground() {
+#if MODERN
+        if #available(iOS 14.0, *), controller.isPictureInPictureActive { return }
+#endif
+        guard currentItem != nil, !vlcPresented else { return }
+        wasPlayingBeforeBackground = player.rate > 0 && player.timeControlStatus == .playing
+        wasPausedByUser = !wasPlayingBeforeBackground
+        guard wasPlayingBeforeBackground else { return }
+        saveProgress(force: true)
+        player.pause()
+        updatePlayPauseButton()
+    }
+
+    private func appDidBecomeActive() {
+        guard wasPlayingBeforeBackground, !wasPausedByUser, currentItem != nil, !vlcPresented else { return }
+        wasPlayingBeforeBackground = false
+        guard player.currentItem?.status == .readyToPlay else { return }
+        player.play()
+        updatePlayPauseButton()
+    }
+
     @objc private func itemFailed(_ note: Notification) {
         guard let failed = note.object as? AVPlayerItem, failed === player.currentItem,
               let item = currentItem else { return }
@@ -876,6 +911,7 @@ final class PlayerPane: UIView {
         switch type {
         case .began:
             guard currentItem != nil, !vlcPresented else { return }
+            wasPausedByUser = true
             saveProgress(force: true)
             player.pause()
             updatePlayPauseButton()
@@ -896,6 +932,7 @@ final class PlayerPane: UIView {
               currentItem != nil, !vlcPresented else { return }
         saveProgress(force: true)
         player.pause()
+        wasPausedByUser = true
         updatePlayPauseButton()
     }
 
@@ -905,11 +942,13 @@ final class PlayerPane: UIView {
         guard currentItem != nil else { return }
         if player.rate > 0 {
             player.pause()
+            wasPausedByUser = true
         } else {
-            // Silences the other IPTV pane and YouTube, but not this pane.
+            // Silences the other IPTV pane, but not this pane.
             NotificationCenter.default.post(name: .pausePlayback, object: self)
-            NotificationCenter.default.post(name: .iptvPlaybackStarted, object: nil)
             player.play()
+            wasPausedByUser = false
+            wasPausedByUser = false
         }
         updatePlayPauseButton()
     }

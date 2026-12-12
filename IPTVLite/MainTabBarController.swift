@@ -3,11 +3,9 @@ import UIKit
 final class MainTabBarController: UITabBarController, UITabBarControllerDelegate {
     let accountsController = AccountsViewController()
     let libraryController = LibraryViewController(mode: .favorites)
-    let youtubeController = YouTubeViewController()
 
     private(set) var accountsNavigation: UINavigationController!
     private(set) var libraryNavigation: UINavigationController!
-    private(set) var youtubeNavigation: UINavigationController!
     private var lastSelectedIndex = 0
 
     override func viewDidLoad() {
@@ -20,11 +18,7 @@ final class MainTabBarController: UITabBarController, UITabBarControllerDelegate
         libraryNavigation = navigationController(root: libraryController,
                                                  title: "Kitaplık",
                                                  icon: TabIcons.star())
-        youtubeNavigation = navigationController(root: youtubeController,
-                                                 title: "YouTube",
-                                                 icon: TabIcons.play())
-
-        viewControllers = [accountsNavigation, libraryNavigation, youtubeNavigation]
+        viewControllers = [accountsNavigation, libraryNavigation]
         selectedIndex = 0
         delegate = self
 
@@ -49,11 +43,6 @@ final class MainTabBarController: UITabBarController, UITabBarControllerDelegate
                                                selector: #selector(storeChanged),
                                                name: .libraryChanged,
                                                object: nil)
-        NotificationCenter.default.addObserver(self,
-                                               selector: #selector(iptvPlaybackStarted),
-                                               name: .iptvPlaybackStarted,
-                                               object: nil)
-
         storeChanged()
     }
 
@@ -85,16 +74,13 @@ final class MainTabBarController: UITabBarController, UITabBarControllerDelegate
                           didSelect viewController: UIViewController) {
         guard selectedIndex != lastSelectedIndex else { return }
         lastSelectedIndex = selectedIndex
-        // Leaving an IPTV tab stops its stream. YouTube is intentionally not
-        // paused here: it keeps playing in the background until an IPTV
-        // stream or a new YouTube video starts.
+        // Stop playback when leaving the active IPTV tab.
         NotificationCenter.default.post(name: .pausePlayback, object: nil)
     }
 
-    @objc private func iptvPlaybackStarted() {
-        // One player at a time: an IPTV stream starting must silence YouTube,
-        // even when it was playing in the background.
-        youtubeController.pausePlayback()
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        lastSelectedIndex = selectedIndex
     }
 
     @objc private func storeChanged() {
@@ -143,26 +129,6 @@ enum TabIcons {
             context.setLineWidth(1.6)
             context.addPath(path.cgPath)
             context.strokePath()
-        }
-    }
-
-    static func play() -> UIImage {
-        return draw(size: CGSize(width: 26, height: 26)) { context in
-            context.setStrokeColor(UIColor.black.cgColor)
-            context.setLineWidth(1.6)
-            let rect = CGRect(x: 2.5, y: 5.5, width: 21, height: 15)
-            let path = UIBezierPath(roundedRect: rect, cornerRadius: 4)
-            context.addPath(path.cgPath)
-            context.strokePath()
-
-            let triangle = UIBezierPath()
-            triangle.move(to: CGPoint(x: 11, y: 9))
-            triangle.addLine(to: CGPoint(x: 17.5, y: 13))
-            triangle.addLine(to: CGPoint(x: 11, y: 17))
-            triangle.close()
-            context.setFillColor(UIColor.black.cgColor)
-            context.addPath(triangle.cgPath)
-            context.fillPath()
         }
     }
 

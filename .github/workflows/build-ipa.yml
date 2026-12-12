@@ -1,0 +1,60 @@
+name: Build unsigned IPA
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          XCODE_PATH="$(xcode-select -p)"
+          echo "Using Xcode at ${XCODE_PATH}"
+          xcodebuild -version
+
+      - name: Install build tools
+        run: |
+          brew install xcodegen cocoapods
+
+      - name: Generate Xcode project
+        run: xcodegen generate --spec project.yml
+
+      - name: Install CocoaPods
+        run: pod install --project-directory=.
+
+      - name: Build for device
+        run: |
+          xcodebuild \
+            -workspace IPTV.xcworkspace \
+            -scheme IPTVLiteModern \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package unsigned IPA
+        run: |
+          APP_PATH="DerivedData/Build/Products/Release-iphoneos/IPTVLiteModern.app"
+          test -d "$APP_PATH"
+          mkdir -p dist/Payload
+          cp -R "$APP_PATH" dist/Payload/IPTVLiteModern.app
+          (cd dist && /usr/bin/zip -qr IPTVLiteModern-unsigned.ipa Payload)
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: IPTVLiteModern-unsigned-ipa
+          path: dist/IPTVLiteModern-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14

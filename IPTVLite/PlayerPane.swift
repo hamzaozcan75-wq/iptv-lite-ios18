@@ -14,6 +14,7 @@ final class PlayerPane: UIView {
 #if MODERN
     private let fullscreenButton = UIButton(type: .system)
     private var fullscreenContainer: FullscreenPlayerViewController?
+    private let pictureInPictureTracker = PlayerPictureInPictureTracker()
 #endif
     private let emptyLabel = makeLabel("Bir kanal, film veya dizi seçin", size: 14, color: Theme.textFaint)
     private let spinner = UIActivityIndicatorView(style: .whiteLarge)
@@ -94,6 +95,9 @@ final class PlayerPane: UIView {
         controller.showsPlaybackControls = true
         controller.videoGravity = .resizeAspect
         controller.allowsPictureInPicturePlayback = true
+#if MODERN
+        controller.delegate = pictureInPictureTracker
+#endif
         if #available(iOS 14.2, *) {
             controller.canStartPictureInPictureAutomaticallyFromInline = true
         }
@@ -843,7 +847,7 @@ final class PlayerPane: UIView {
 
     private func appDidEnterBackground() {
 #if MODERN
-        if #available(iOS 14.0, *), controller.isPictureInPictureActive { return }
+        if pictureInPictureTracker.isActive { return }
 #endif
         guard currentItem != nil, !vlcPresented else { return }
         wasPlayingBeforeBackground = player.rate > 0 && player.timeControlStatus == .playing
@@ -1148,6 +1152,18 @@ private final class FullscreenPlayerViewController: UIViewController {
         if isBeingDismissed {
             onDisappear?()
         }
+    }
+}
+
+private final class PlayerPictureInPictureTracker: NSObject, AVPlayerViewControllerDelegate {
+    private(set) var isActive = false
+
+    func playerViewControllerDidStartPictureInPicture(_ playerViewController: AVPlayerViewController) {
+        isActive = true
+    }
+
+    func playerViewControllerDidStopPictureInPicture(_ playerViewController: AVPlayerViewController) {
+        isActive = false
     }
 }
 #endif

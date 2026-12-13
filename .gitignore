@@ -18,6 +18,7 @@ IPTV.xcworkspace/
 *.dSYM.zip
 Payload/
 dist/
+archive/build-output/
 
 # macOS / Windows
 .DS_Store

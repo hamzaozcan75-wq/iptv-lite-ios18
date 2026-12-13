@@ -1,40 +1,33 @@
-# IPTV Lite Modern — iOS 18+ (iPhone + iPad)
+# IPTV Lite Modern
 
-Bu depo, **IPTV Lite** uygulamasının **iOS 18** hedefinin kaynaklarıdır. iPhone ve iPad'de çalışır; iOS 12 sürümüyle **aynı Swift kaynaklarını** kullanır, yalnızca deployment target, Info.plist, launch screen ve `MODERN` derleme koşulu farklıdır.
+iOS 18 ve üzeri iPhone/iPad için IPTV oynatıcı. Uygulama M3U ve Xtream hesaplarıyla çalışır; AVPlayer ve dahili MobileVLCKit yedek motorunu kullanır.
 
-- Paket kimliği: `com.hamzaozcan.iptvlite`
+- Bundle ID: `com.hamzaozcan.iptvlite`
 - Sürüm: `1.1.5 (7)`
-- Minimum iOS: **18.0**, iPhone + iPad
-- Fark: 60.000 öğelik liste sınırı yok; iPhone'da kategori sütunu "Kategoriler" çekmecesine dönüşür.
+- Minimum iOS: 18.0
+- YouTube sekmesi içermez.
 
-## Köken
+## Kaynak yapısı
 
-Ana `iptv-lite` projesindeki `IPTVLite/` (ortak Swift kaynakları) + `IPTVLiteModern/` (modern Info.plist + launch screen) klasörlerinden ayrıştırılmıştır. Ana projede bu hedef `IPTV Lite Modern` olarak geçer; `project.yml` ve `Podfile` bu tek hedefe göre uyarlanmıştır.
+- `IPTVLite/`: Uygulamanın derlenen Swift kaynakları ve varlıkları
+- `IPTVLiteModern/`: iOS 18 uygulama plist'i ve açılış ekranı
+- `project.yml`: XcodeGen target ve scheme tanımı
+- `Podfile`: MobileVLCKit 3.7.5 bağımlılığı
+- `.github/workflows/build-ipa.yml`: unsigned IPA derlemesi
+- `archive/`: Kullanılmayan eski kaynaklar, belgeler ve yerel derleme çıktıları
 
-## Yapı
+## macOS'ta derleme
 
-```
-.
-├─ project.yml              # XcodeGen tanımı (yalnızca IPTVLiteModern hedefi, iOS 18)
-├─ Podfile                  # MobileVLCKit bağımlılığı
-├─ IPTVLite/                # Ortak Swift kaynakları (iOS 12 hedefiyle aynı)
-├─ IPTVLiteModern/          # Modern Info.plist + LaunchScreenModern.storyboard
-└─ docs/                    # Ana projeden alınan kurulum/yükseltme belgeleri
-```
-
-## Derleme (macOS)
-
-```bash
+```sh
 brew install xcodegen cocoapods
 xcodegen generate --spec project.yml
 pod install
-open IPTV.xcworkspace
+xcodebuild -workspace IPTVLiteModern.xcworkspace \
+  -scheme IPTVLiteModern -configuration Release \
+  -sdk iphoneos -destination 'generic/platform=iOS' \
+  CODE_SIGNING_ALLOWED=NO build
 ```
 
-Xcode'da **IPTV Lite Modern** (target `IPTVLiteModern`) seçip çalıştırın.
+GitHub Actions, `main` dalına push edildiğinde veya `workflow_dispatch` ile aynı derlemeyi çalıştırır. Başarılı çalışmanın `IPTVLiteModern-unsigned-ipa` artifact'ini Actions sayfasından indirebilirsiniz. IPA, Sideloadly gibi bir araçla ayrıca imzalanmalıdır.
 
-## Not
-
-iOS 12'li iPad Air bu sürümü çalıştıramaz; o cihazda iOS 12 deposu (`IPTVLite-iOS12`) kullanılmalıdır. iki sürüm aynı paket kimliğini kullandığı için aynı cihazda hesaplar korunarak üstüne kurulabilir.
-
-© 2026 Hamza Özcan — Ayrıntılar: `docs/README-iptv-lite.md`, `docs/KURULUM-GUNCEL-IOS.md`, `docs/UPGRADE-RECOMMENDATION-IOS18.md`.
+Kurulum adımları için [güncel iOS kurulum rehberine](docs/KURULUM-GUNCEL-IOS.md) bakın.

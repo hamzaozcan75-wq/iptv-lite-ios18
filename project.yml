@@ -1,10 +1,6 @@
 name: IPTVLiteModern
 
-# iOS 18+ (iPhone + iPad) hedefi.
-# Not: Bu depo, ana `iptv-lite` projesinden ayrıştırılmış tek hedefli bir sürümdür.
-# `IPTV Lite Modern` hedefi, iOS 12 sürümüyle AYNI Swift kaynaklarını (`IPTVLite/`)
-# kullanır; yalnızca deployment target, Info.plist, launch screen ve `MODERN`
-# derleme koşulu farklıdır. Ana projede bu hedef `IPTVLiteModern` olarak geçer.
+# Tek hedef: iOS 18+ iPhone ve iPad.
 
 options:
   bundleIdPrefix: com.hamzaozcan
@@ -44,8 +40,6 @@ targets:
     deploymentTarget: "18.0"
     sources:
       - path: IPTVLite
-        excludes:
-          - Info.plist
       - path: IPTVLiteModern
         excludes:
           - Info.plist
